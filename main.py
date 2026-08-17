@@ -1,22 +1,21 @@
-from fastapi import FastAPI
-from pydantic import BaseModel
+from fastapi import FastAPI, HTTPException, status
+
 
 app = FastAPI()
 
-class User(BaseModel):
-    Name: str
-    Age: int
-    Password: str
-
-class UserResponse(BaseModel):
-    Name: str
-    Age:int
-
-@app.get("/User",response_model = UserResponse)
-def User():
+@app.post("/create_user",status_code = status.HTTP_201_CREATED)
+def create_user():
     return{
-        "Name": "Rudra",
-        "Age": 21,
-        "Password":"12345"
+        "message":"Status code applied"
+    }
 
+@app.get("/user/{user_id}")
+def User(user_id:int):
+    if user_id != 1:
+        raise HTTPException(
+            status_code = 404,
+            detail = "User Not Found"
+        )
+    return{
+        "Name": " Rudra"
     }
