@@ -1,21 +1,55 @@
-from fastapi import FastAPI, HTTPException, status
-
+from fastapi import FastAPI,HTTPException,Depends,Header
+from jose import jwt
+from datetime import datetime, timedelta, timezone
 
 app = FastAPI()
 
-@app.post("/create_user",status_code = status.HTTP_201_CREATED)
-def create_user():
+SECRET_KEY = "mysecret"
+
+ALGORITHM = "HS256"
+
+#Create Token
+def create_token(data: dict):
+    to_encode = data.copy()
+    expire = datetime.now(timezone.utc) + timedelta(minutes=30)
+    to_encode.update({
+        "exp":expire
+    })
+    token = jwt.encode(to_encode,SECRET_KEY,algorithm=ALGORITHM)
+
+    return token
+
+#Login API(Token Genrate)
+@app.post("/login")
+def login(username:str,password:str):
+    if username != "admin" or password != "1234":
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid Username and password"
+        )
+    token = create_token({
+        "sub":username
+    })
     return{
-        "message":"Status code applied"
+        "access_token": token
     }
 
-@app.get("/user/{user_id}")
-def User(user_id:int):
-    if user_id != 1:
+#Token Varify
+def varify_token(token: str = Header(None)):
+    
+    try:
+        payload = jwt.decode(token,SECRET_KEY,algorithms=[ALGORITHM])
+        return payload
+    except:
         raise HTTPException(
-            status_code = 404,
-            detail = "User Not Found"
+            status_code=401,
+            detail="Invalid or expired Token"
         )
+    
+#protected Route
+@app.get("/secure")
+def secure_data(user = Depends(varify_token)):
     return{
-        "Name": " Rudra"
+        "message":"Secure Data Accessed",
+        "user":user
     }
